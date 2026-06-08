@@ -5,71 +5,78 @@ import lexer.Token;
 import lexer.TokenType;
 
 public class Parser {
-   private final List<Token> tokens;
-   private int current = 0;
 
-   public Parser(List<Token> var1) {
-      this.tokens = var1;
-   }
+    private final List<Token> tokens;
+    private int current = 0;
 
-   public void parse() {
-      this.consumir(TokenType.AUDITORIA);
-      this.consumir(TokenType.IDENTIFIER);
-      this.consumir(TokenType.DEFINIR);
+    public Parser(List<Token> tokens) {
+        this.tokens = tokens;
+    }
 
-      while(!this.verificar(TokenType.EXECUTAR)) {
-         this.consumir(TokenType.REGRA);
-         this.consumir(TokenType.IDENTIFIER);
-         this.consumir(TokenType.NIVEL);
-         this.avancar();
-         this.consumir(TokenType.SE);
-         this.avancar();
-         this.avancar();
-         this.avancar();
-         this.consumir(TokenType.ACAO);
-         this.avancar();
-         this.consumir(TokenType.SEMICOLON);
-      }
+    public void parse() {
 
-      this.consumir(TokenType.EXECUTAR);
-      this.consumir(TokenType.FIM);
-      System.out.println("Analise sintatica concluida com sucesso!");
-   }
+        consumir(TokenType.AUDITORIA);
+        consumir(TokenType.IDENTIFIER);
+        consumir(TokenType.DEFINIR);
 
-   private void consumir(TokenType var1) {
-      if (this.verificar(var1)) {
-         this.avancar();
-      } else {
-         String var10002 = String.valueOf(var1);
-         throw new RuntimeException("Esperado: " + var10002 + " encontrado: " + String.valueOf(this.atual().getType()));
-      }
-   }
+        parseRule(); // 🔥 Processa a regra estruturada
 
-   private boolean verificar(TokenType var1) {
-      if (this.isAtEnd()) {
-         return false;
-      } else {
-         return this.atual().getType() == var1;
-      }
-   }
+        consumir(TokenType.EXECUTAR);
+        consumir(TokenType.FIM);
 
-   private Token avancar() {
-      if (!this.isAtEnd()) {
-         ++this.current;
-      }
+        System.out.println("✔ Análise sintática concluída com sucesso!");
+    }
 
-      return this.anterior();
-   }
+    private void parseRule() {
 
-   private boolean isAtEnd() {
-      return this.atual().getType() == TokenType.EOF;
-   }
+        consumir(TokenType.REGRA);
+        consumir(TokenType.IDENTIFIER); // Ex: TESTE
 
-   private Token atual() {
-      return (Token)this.tokens.get(this.current);
-   }
+        consumir(TokenType.NIVEL);
+        consumir(TokenType.ALTA);       // Valida o token ALTA que estava sendo pulado
 
-   private Token anterior() {
-      return (Token)this.tokens.get(this.current - 1);
-   }
+        consumir(TokenType.SE);
+        consumir(TokenType.USER_ROLE);   // Valida a variável USER_ROLE
+        consumir(TokenType.EQUALS);
+
+        // Seu lexer identifica aspas e o conteúdo como IDENTIFIER:
+        consumir(TokenType.IDENTIFIER); // Primeiro '"'
+        consumir(TokenType.IDENTIFIER); // Valor 'ADMIN'
+        consumir(TokenType.IDENTIFIER); // Segundo '"'
+
+        consumir(TokenType.ACAO);
+        consumir(TokenType.REJEITAR);   // Valida a ação REJEITAR
+
+        consumir(TokenType.SEMICOLON);  // Valida o ';'
+    }
+
+    // ---------------- CORE ----------------
+
+    private Token atual() {
+        return tokens.get(current);
+    }
+
+    private void avancar() {
+        if (!isAtEnd()) current++;
+    }
+
+    private boolean verificar(TokenType type) {
+        return !isAtEnd() && atual().getType() == type;
+    }
+
+    private void consumir(TokenType type) {
+        if (verificar(type)) {
+            avancar();
+        } else {
+            throw new RuntimeException(
+                "Esperado: " + type +
+                " encontrado: " + atual().getType() +
+                " (" + atual().getValue() + ")"
+            );
+        }
+    }
+
+    private boolean isAtEnd() {
+        return atual().getType() == TokenType.EOF;
+    }
 }
